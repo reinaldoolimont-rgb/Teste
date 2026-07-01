@@ -1,18 +1,94 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="manifest" href="manifest.json">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Meu Controle Financeiro</title>
+<style>
+body{font-family:Arial;background:#f3f5f7;margin:0;padding:12px}
+h1{text-align:center}
+.card{background:white;border-radius:18px;padding:15px;margin:12px 0;box-shadow:0 2px 8px #ccc}
+input,button{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #ddd}
+button{background:#222;color:white}
+.item{background:#fafafa;padding:10px;border-radius:12px;margin:8px 0}
+</style>
 </head>
 <body>
+
 <h1>💰 Meu Controle Financeiro</h1>
-<p>App pronto para instalação como aplicativo.</p>
+
+<div class="card">
+<h3>Resumo</h3>
+<p>Ganhos Uber: R$ <span id="ganhos">0</span></p>
+<p>Despesas: R$ <span id="despesas">0</span></p>
+<p>Combustível: R$ <span id="comb">0</span></p>
+<p>Lucro líquido: R$ <b><span id="lucro">0</span></b></p>
+<p>Contas pagas: <span id="pagas">0</span></p>
+</div>
+
+<div class="card">
+<h3>🚗 Uber / Carro</h3>
+<input id="g" type="number" placeholder="Ganhos do dia">
+<input id="km" type="number" placeholder="Km rodados">
+<input id="litros" type="number" placeholder="Litros abastecidos">
+<input id="combv" type="number" placeholder="Valor combustível">
+<button onclick="addTrabalho()">Salvar dia</button>
+
+<p>Km/L: <span id="kml">0</span></p>
+<p>Custo por km: R$ <span id="custo">0</span></p>
+</div>
+
+<div class="card">
+<h3>📋 Contas</h3>
+<div id="lista"></div>
+</div>
+
 <script>
-if('serviceWorker' in navigator){
- navigator.serviceWorker.register('service-worker.js');
+const nomes=[
+"Aluguel do Mês","Água","Energia","Internet fixa","Internet móvel",
+"Carro","Manutenção carro","Alimentação","Reserva","Sogra","Uber","Promissória"
+];
+
+let d=JSON.parse(localStorage.getItem("financeiroCompleto"))||{
+ganhos:0,comb:0,km:0,litros:0,
+contas:nomes.map(n=>({nome:n,valor:0,pago:false}))
+};
+
+function save(){localStorage.setItem("financeiroCompleto",JSON.stringify(d));render()}
+
+function addTrabalho(){
+d.ganhos+=Number(g.value||0);
+d.km+=Number(km.value||0);
+d.litros+=Number(litros.value||0);
+d.comb+=Number(combv.value||0);
+save();
 }
+
+function render(){
+let lista=document.getElementById("lista");
+lista.innerHTML="";
+let desp=0,p=0;
+
+d.contas.forEach((c,i)=>{
+desp+=Number(c.valor||0);
+if(c.pago)p++;
+lista.innerHTML+=`
+<div class="item">
+<b>${c.nome}</b>
+<input type="number" value="${c.valor}" onchange="d.contas[${i}].valor=this.value;save()">
+<label><input type="checkbox" ${c.pago?"checked":""} onchange="d.contas[${i}].pago=this.checked;save()"> Concluído</label>
+</div>`;
+});
+
+ganhos.innerText=d.ganhos.toFixed(2);
+despesas.innerText=desp.toFixed(2);
+comb.innerText=d.comb.toFixed(2);
+lucro.innerText=(d.ganhos-desp-d.comb).toFixed(2);
+pagas.innerText=p;
+kml.innerText=d.litros? (d.km/d.litros).toFixed(2):0;
+custo.innerText=d.km?(d.comb/d.km).toFixed(2):0;
+}
+render();
 </script>
 </body>
 </html>
